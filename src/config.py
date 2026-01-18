@@ -1,0 +1,163 @@
+"""
+config.py - 중앙 설정 관리 모듈
+
+프로젝트의 모든 설정값(환경 변수, 상수)을 한 곳에서 로드하고 관리합니다.
+
+Usage:
+    from src.config import config
+    
+    # API 키
+    gemini_key = config.GEMINI_API_KEY
+    
+    # 모델 설정
+    model = config.MODEL_TEXT
+    
+    # 해상도
+    width = config.VIDEO_WIDTH
+"""
+
+import sys
+import io
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# .env 파일 로드
+env_path = Path(__file__).parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
+
+
+class Config:
+    """프로젝트 설정 클래스"""
+    
+    # ========================================
+    # API Keys (필수)
+    # ========================================
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+    
+    # ========================================
+    # AI 모델 설정 (버전 변경 시 여기서만 수정)
+    # ========================================
+    MODEL_TEXT: str = os.getenv("MODEL_TEXT", "gemini-2.5-pro")
+    MODEL_IMAGE: str = os.getenv("MODEL_IMAGE", "gemini-2.5-flash-image")
+    MODEL_TTS: str = os.getenv("MODEL_TTS", "tts-1")
+    
+    # ========================================
+    # 영상 해상도 설정
+    # ========================================
+    VIDEO_WIDTH: int = int(os.getenv("VIDEO_WIDTH", "1080"))
+    VIDEO_HEIGHT: int = int(os.getenv("VIDEO_HEIGHT", "1920"))
+    
+    # ========================================
+    # 처리 임계값
+    # ========================================
+    MIN_SLIDES_PER_EPISODE: int = int(os.getenv("MIN_SLIDES_PER_EPISODE", "5"))
+    MAX_DURATION_SECONDS: int = int(os.getenv("MAX_DURATION_SECONDS", "60"))
+    
+    # ========================================
+    # Gemini 생성 파라미터
+    # ========================================
+    GEMINI_TEMPERATURE: float = float(os.getenv("GEMINI_TEMPERATURE", "0.3"))
+    GEMINI_MAX_OUTPUT_TOKENS: int = int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "8192"))
+    
+    # ========================================
+    # TTS 설정
+    # ========================================
+    TTS_VOICE: str = os.getenv("TTS_VOICE", "nova")
+    TTS_SPEED: float = float(os.getenv("TTS_SPEED", "1.0"))
+    
+    # ========================================
+    # 이미지 생성 설정
+    # ========================================
+    IMAGE_ASPECT_RATIO: str = os.getenv("IMAGE_ASPECT_RATIO", "9:16")
+    USE_AI_IMAGE: bool = os.getenv("USE_AI_IMAGE", "true").lower() == "true"
+    
+    # ========================================
+    # 디렉토리 설정
+    # ========================================
+    ASSETS_INPUT_DIR: str = os.getenv("ASSETS_INPUT_DIR", "assets/input")
+    ASSETS_TEMP_DIR: str = os.getenv("ASSETS_TEMP_DIR", "assets/temp")
+    ASSETS_OUTPUT_DIR: str = os.getenv("ASSETS_OUTPUT_DIR", "assets/output")
+    
+    # ========================================
+    # 디버그 모드
+    # ========================================
+    DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
+    
+    @classmethod
+    def validate(cls) -> bool:
+        """필수 설정값 검증"""
+        errors = []
+        
+        if not cls.GEMINI_API_KEY:
+            errors.append("GEMINI_API_KEY가 설정되지 않았습니다.")
+        
+        if not cls.OPENAI_API_KEY:
+            errors.append("OPENAI_API_KEY가 설정되지 않았습니다.")
+        
+        if cls.VIDEO_WIDTH <= 0 or cls.VIDEO_HEIGHT <= 0:
+            errors.append(f"잘못된 해상도: {cls.VIDEO_WIDTH}x{cls.VIDEO_HEIGHT}")
+        
+        if cls.MIN_SLIDES_PER_EPISODE < 1:
+            errors.append(f"MIN_SLIDES_PER_EPISODE는 1 이상이어야 합니다: {cls.MIN_SLIDES_PER_EPISODE}")
+        
+        if cls.MAX_DURATION_SECONDS < 10:
+            errors.append(f"MAX_DURATION_SECONDS는 10 이상이어야 합니다: {cls.MAX_DURATION_SECONDS}")
+        
+        if errors:
+            print("\n❌ 설정 검증 실패:")
+            for error in errors:
+                print(f"  - {error}")
+            return False
+        
+        return True
+    
+    @classmethod
+    def print_config(cls):
+        """현재 설정 출력 (디버그용)"""
+        print("\n" + "="*60)
+        print("📋 현재 설정")
+        print("="*60)
+        print(f"AI 모델:")
+        print(f"  - 텍스트: {cls.MODEL_TEXT}")
+        print(f"  - 이미지: {cls.MODEL_IMAGE}")
+        print(f"  - TTS: {cls.MODEL_TTS}")
+        print(f"\n영상 설정:")
+        print(f"  - 해상도: {cls.VIDEO_WIDTH}x{cls.VIDEO_HEIGHT}")
+        print(f"  - 최대 길이: {cls.MAX_DURATION_SECONDS}초")
+        print(f"\n에피소드 설정:")
+        print(f"  - 최소 슬라이드 수: {cls.MIN_SLIDES_PER_EPISODE}장")
+        print(f"\nGemini 파라미터:")
+        print(f"  - Temperature: {cls.GEMINI_TEMPERATURE}")
+        print(f"  - Max Tokens: {cls.GEMINI_MAX_OUTPUT_TOKENS}")
+        print(f"\nTTS 설정:")
+        print(f"  - Voice: {cls.TTS_VOICE}")
+        print(f"  - Speed: {cls.TTS_SPEED}")
+        print(f"\nAPI 키:")
+        print(f"  - Gemini: {'✅ 설정됨' if cls.GEMINI_API_KEY else '❌ 없음'}")
+        print(f"  - OpenAI: {'✅ 설정됨' if cls.OPENAI_API_KEY else '❌ 없음'}")
+        print("="*60 + "\n")
+
+
+# 싱글톤 인스턴스
+config = Config()
+
+
+# 모듈 임포트 시 자동 검증 (선택적)
+if __name__ == "__main__":
+    # Windows 콘솔 UTF-8 출력 설정
+    if sys.platform == 'win32' and hasattr(sys.stdout, 'buffer'):
+        try:
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+        except (AttributeError, ValueError):
+            pass
+    
+    # 직접 실행 시 설정 출력 및 검증
+    config.print_config()
+    
+    if config.validate():
+        print("✅ 모든 설정이 유효합니다!")
+    else:
+        print("\n❌ 설정을 확인하고 .env 파일을 수정하세요.")
+        exit(1)

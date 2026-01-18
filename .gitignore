@@ -1,0 +1,94 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment Variables (중요! API 키 보호)
+.env
+.env.local
+.env.*.local
+
+# 프로젝트 특정 - 중간 생성물
+assets/temp/
+assets/output/
+
+# 미디어 파일 (용량이 크므로 제외)
+*.mp4
+*.mp3
+*.wav
+*.avi
+*.mov
+*.wmv
+
+# 이미지 파일 (PPT 추출본은 제외, 입력 파일은 포함)
+assets/temp/**/*.png
+assets/temp/**/*.jpg
+assets/temp/**/*.jpeg
+assets/temp/**/*.gif
+
+# JSON 중간 결과물
+assets/temp/**/*.json
+
+# 임시 테스트 파일
+test_*.py
+temp_*.py
+scratch_*.py
+
+# 로그 파일
+*.log
+logs/
+
+# MoviePy 임시 파일
+*TEMP_MPY*
+__temp__.mp4
+
+# Pytest
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# 시스템 파일
+Thumbs.db
+desktop.ini
+
+# 프로젝트 입력 파일은 선택적 (필요시 주석 해제)
+# assets/input/*.pptx
