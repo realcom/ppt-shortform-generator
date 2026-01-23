@@ -45,6 +45,7 @@ env/
 # 프로젝트 특정 - 중간 생성물
 assets/temp/
 assets/output/
+assets/tts/
 
 # 미디어 파일 (용량이 크므로 제외)
 *.mp4

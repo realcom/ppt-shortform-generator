@@ -36,6 +36,10 @@ class Config:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     
+    # 네이버 지식인 API (Phase 1-B)
+    NAVER_CLIENT_ID: str = os.getenv("NAVER_CLIENT_ID", "")
+    NAVER_CLIENT_SECRET: str = os.getenv("NAVER_CLIENT_SECRET", "")
+    
     # ========================================
     # AI 모델 설정 (버전 변경 시 여기서만 수정)
     # ========================================
@@ -81,6 +85,13 @@ class Config:
     ASSETS_OUTPUT_DIR: str = os.getenv("ASSETS_OUTPUT_DIR", "assets/output")
     
     # ========================================
+    # 네이버 지식인 크롤링 설정 (Phase 1-B)
+    # ========================================
+    KIN_MAX_RESULTS: int = int(os.getenv("KIN_MAX_RESULTS", "1000"))
+    KIN_REQUEST_DELAY: float = float(os.getenv("KIN_REQUEST_DELAY", "0.5"))
+    KIN_SORT_MODE: str = os.getenv("KIN_SORT_MODE", "sim")  # sim(정확도), date(날짜), point(평점)
+    
+    # ========================================
     # 디버그 모드
     # ========================================
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
@@ -95,6 +106,10 @@ class Config:
         
         if not cls.OPENAI_API_KEY:
             errors.append("OPENAI_API_KEY가 설정되지 않았습니다.")
+        
+        # 네이버 API 키는 선택사항 (Phase 1-B 사용 시에만 필수)
+        # if not cls.NAVER_CLIENT_ID or not cls.NAVER_CLIENT_SECRET:
+        #     errors.append("NAVER_CLIENT_ID 또는 NAVER_CLIENT_SECRET이 설정되지 않았습니다.")
         
         if cls.VIDEO_WIDTH <= 0 or cls.VIDEO_HEIGHT <= 0:
             errors.append(f"잘못된 해상도: {cls.VIDEO_WIDTH}x{cls.VIDEO_HEIGHT}")
@@ -137,6 +152,11 @@ class Config:
         print(f"\nAPI 키:")
         print(f"  - Gemini: {'✅ 설정됨' if cls.GEMINI_API_KEY else '❌ 없음'}")
         print(f"  - OpenAI: {'✅ 설정됨' if cls.OPENAI_API_KEY else '❌ 없음'}")
+        print(f"  - Naver: {'✅ 설정됨' if cls.NAVER_CLIENT_ID and cls.NAVER_CLIENT_SECRET else '❌ 없음 (선택)'}")
+        print(f"\n네이버 지식인 설정:")
+        print(f"  - 최대 수집 개수: {cls.KIN_MAX_RESULTS}개")
+        print(f"  - 요청 간격: {cls.KIN_REQUEST_DELAY}초")
+        print(f"  - 정렬 방식: {cls.KIN_SORT_MODE}")
         print("="*60 + "\n")
 
 
