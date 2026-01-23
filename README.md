@@ -1,6 +1,6 @@
-# 🏥 Medical PPT to Shorts Converter
+# 🏥 Medical Content to Shorts Converter
 
-의료용 PPT 파일을 60초 숏폼 영상으로 자동 변환하는 Python 기반 시스템
+의료용 콘텐츠를 60초 숏폼 영상으로 자동 변환하는 Python 기반 시스템
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
 [![MoviePy](https://img.shields.io/badge/MoviePy-2.x-green.svg)](https://zulko.github.io/moviepy/)
@@ -8,7 +8,12 @@
 
 ## ✨ 주요 기능
 
-- ✅ **PPT 자동 파싱** - 텍스트, 발표자 노트, 이미지 추출
+### 📊 지원 소스
+- ✅ **PPT 파일** (.pptx) - 의료 강의자료, 학술 발표 자료
+- ✅ **네이버 지식인** - 실제 환자 질문/답변 데이터
+
+### 🎯 핵심 기능
+- ✅ **AI 기반 자동 파싱** - 텍스트, 노트, 이미지 추출 + 웹 크롤링
 - ✅ **AI 기반 에피소드 분할** - Gemini 2.5 Pro로 논리적 에피소드 구성
 - ✅ **대본 자동 생성** - 의학 전문 용어를 쉬운 표현으로 변환
 - ✅ **멀티미디어 자산 생성** - OpenAI TTS + Gemini Nano Banana
@@ -33,13 +38,19 @@ pip install -r requirements.txt
 `.env` 파일 생성:
 
 ```env
+# 필수 (모든 파이프라인)
 GEMINI_API_KEY=your_gemini_api_key_here
 OPENAI_API_KEY=your_openai_api_key_here
+
+# 선택 (네이버 지식인 파이프라인 사용 시)
+NAVER_CLIENT_ID=your_naver_client_id
+NAVER_CLIENT_SECRET=your_naver_client_secret
 ```
 
 **API 키 발급:**
 - [Gemini API](https://aistudio.google.com/)
 - [OpenAI API](https://platform.openai.com/)
+- [Naver API](https://developers.naver.com/apps/#/register)
 
 **설정 검증:**
 ```bash
@@ -47,6 +58,8 @@ python src/config.py
 ```
 
 ### 3. 실행
+
+#### 📊 Pipeline A: PPT 기반
 
 ```bash
 # PPTX 파일을 assets/input/ 폴더에 복사
@@ -56,8 +69,18 @@ cp your_medical.pptx assets/input/
 python main.py assets/input/your_medical.pptx
 ```
 
+#### 🔍 Pipeline B: 네이버 지식인 기반
+
+```bash
+# 대화형 실행 (검색어 입력)
+python main_kin.py
+
+# 예시: "무릎 통증" 검색 → 대본 생성 → 영상 렌더링
+```
+
 ## 📂 출력 구조
 
+### Pipeline A (PPT)
 ```
 assets/
 ├── temp/{pptx_name}_{date}/
@@ -80,8 +103,25 @@ assets/
     └── ep2_final.mp4
 ```
 
+### Pipeline B (네이버 지식인)
+```
+assets/
+├── temp/kin_{query}_{date}/
+│   ├── 01_collection/
+│   │   └── kin_raw.json
+│   ├── 02_scripts/
+│   │   └── script.json
+│   ├── 03_assets/
+│   │   ├── audio/
+│   │   └── images/
+│   └── summary.json
+└── output/kin_{query}_{date}/
+    └── final.mp4  ← 최종 영상!
+```
+
 ## 🎬 처리 과정
 
+### Pipeline A: PPT 기반
 ```mermaid
 graph LR
     A[PPTX 파일] --> B[Phase 1: 파싱]
@@ -90,6 +130,16 @@ graph LR
     D --> E[Phase 3: 자산 생성]
     E --> F[Phase 4: 영상 렌더링]
     F --> G[MP4 출력]
+```
+
+### Pipeline B: 네이버 지식인 기반
+```mermaid
+graph LR
+    A[검색어] --> B[Phase 1-B: 데이터 수집]
+    B --> C[Phase 2-B: 대본 생성]
+    C --> D[Phase 3: 자산 생성]
+    D --> E[Phase 4: 영상 렌더링]
+    E --> F[MP4 출력]
 ```
 
 ### Phase 1: PPT 파싱 (~10초)
@@ -166,6 +216,7 @@ python -m src.renderer
 - [ ] 웹 인터페이스 (Streamlit)
 - [ ] 배치 처리 지원
 - [ ] 렌더링 속도 최적화
+- [ ] 유튜브 커뮤니티, 블로그 등 추가 소스 지원
 
 ## 📄 라이선스
 
@@ -177,6 +228,6 @@ MIT License
 
 ---
 
-**Version:** 2.0  
-**Last Updated:** 2026-01-19  
+**Version:** 3.0  
+**Last Updated:** 2026-01-23  
 **Status:** ✅ Production Ready

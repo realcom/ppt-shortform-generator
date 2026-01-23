@@ -1,8 +1,12 @@
-# 🏥 Medical PPT to Shorts Converter - Project Blueprint
+# 🏥 Medical Content to Shorts Converter - Project Blueprint
 
 ## 📋 프로젝트 개요
 
-**목표:** 의료용 PPT 파일(.pptx)을 분석하여, 일반 대중이 이해하기 쉬운 60초 숏폼 영상 대본 및 자산(오디오/이미지)으로 자동 변환하는 Python 기반 시스템
+**목표:** 의료용 콘텐츠를 분석하여, 일반 대중이 이해하기 쉬운 60초 숏폼 영상 대본 및 자산(오디오/이미지)으로 자동 변환하는 Python 기반 시스템
+
+**지원 소스:**
+- 🎓 **PPT 파일** (.pptx): 의료 강의자료, 학술 발표 자료
+- 🔍 **네이버 지식인**: 실제 환자 질문/답변 데이터
 
 **핵심 가치:**
 - ✅ 정확한 의료 정보 파싱
@@ -16,10 +20,11 @@
 ### Core Technologies
 - **Language:** Python 3.10+
 - **PPT Parsing:** `python-pptx`
+- **Web Scraping:** `requests`, `beautifulsoup4`
 - **AI/LLM:** `google-generativeai` (Gemini 2.5 Pro), `google-genai` (Nano Banana)
 - **TTS:** `openai` (OpenAI TTS API)
 - **Image Processing:** `Pillow` (PIL)
-- **Video Rendering:** `moviepy` or `ffmpeg-python` (TODO)
+- **Video Rendering:** `moviepy`
 
 ### Development Tools
 - **Testing:** `pytest`
@@ -28,7 +33,7 @@
 
 ## 🏗️ System Architecture
 
-### Data Flow Diagram
+### 📊 Pipeline A: PPT 기반 파이프라인 (main.py)
 
 ```mermaid
 graph TD
@@ -45,7 +50,28 @@ graph TD
     Generator -->|OpenAI TTS| Audio[MP3 Files]
     Generator -->|Nano Banana| Images[PNG Files]
     
-    Audio --> Renderer[renderer.py - TODO]
+    Audio --> Renderer[renderer.py]
+    Images --> Renderer
+    Script --> Renderer
+    Renderer --> Output[Final MP4 Video]
+```
+
+### 🔍 Pipeline B: 네이버 지식인 파이프라인 (main_kin.py)
+
+```mermaid
+graph TD
+    Query[Search Query] --> Collector[kin_collector.py]
+    Collector -->|Naver API| KinData[Questions/Answers]
+    Collector -->|Web Scraping| KinData
+    
+    KinData --> Processor[kin_processor.py]
+    Processor -->|Gemini 2.5 Pro| Script[Script JSON]
+    
+    Script --> Generator[asset_creator.py]
+    Generator -->|OpenAI TTS| Audio[MP3 Files]
+    Generator -->|Nano Banana| Images[PNG Files]
+    
+    Audio --> Renderer[renderer.py]
     Images --> Renderer
     Script --> Renderer
     Renderer --> Output[Final MP4 Video]
@@ -53,11 +79,20 @@ graph TD
 
 ### Phase Summary
 
+**Pipeline A (PPT):**
 | Phase | Module | Status | API Usage |
 |-------|--------|--------|-----------|
 | 1 | slides_parser.py | ✅ 완료 | 없음 |
 | 1.5 | episode_analyzer.py | ✅ 완료 | Gemini 2.5 Pro |
 | 2 | shorts_scripter.py | ✅ 완료 | Gemini 2.5 Pro |
+| 3 | asset_creator.py | ✅ 완료 | OpenAI TTS + Nano Banana |
+| 4 | renderer.py | ✅ 완료 | 없음 (MoviePy) |
+
+**Pipeline B (네이버 지식인):**
+| Phase | Module | Status | API Usage |
+|-------|--------|--------|-----------|
+| 1-B | kin_collector.py | ✅ 완료 | Naver Search API + BeautifulSoup |
+| 2-B | kin_processor.py | ✅ 완료 | Gemini 2.5 Pro |
 | 3 | asset_creator.py | ✅ 완료 | OpenAI TTS + Nano Banana |
 | 4 | renderer.py | ✅ 완료 | 없음 (MoviePy) |
 
@@ -69,51 +104,53 @@ medical-shorts/
 │   ├── input/                          # 업로드된 PPTX 파일
 │   │   └── our_body.pptx
 │   ├── temp/                           # 중간 생성물
-│   │   └── {pptx_name}_{YYYYMMDD}/    # 날짜 기반 프로젝트 폴더
-│   │       ├── 01_parsing/             # Phase 1: 파싱
-│   │       │   ├── slides_data.json
-│   │       │   └── images/             # 추출된 PPT 이미지
-│   │       ├── 02_episodes/            # Phase 1.5: 에피소드 분할
-│   │       │   └── episodes_plan.json
-│   │       ├── 03_scripts/             # Phase 2: 대본
-│   │       │   ├── ep1/
-│   │       │   │   └── script.json
-│   │       │   ├── ep2/
-│   │       │   │   └── script.json
-│   │       │   └── ...
-│   │       ├── 04_assets/              # Phase 3: 자산
-│   │       │   ├── ep1/
-│   │       │   │   ├── audio/          # TTS 오디오
-│   │       │   │   ├── images/         # 생성된 이미지
-│   │       │   │   └── assets.json
-│   │       │   ├── ep2/
-│   │       │   └── ...
-│   │       └── summary.json            # 전체 처리 결과
-│   └── output/                         # 최종 렌더링된 MP4 (TODO)
+│   │   ├── {pptx_name}_{YYYYMMDD}/    # Pipeline A (PPT)
+│   │   │   ├── 01_parsing/
+│   │   │   ├── 02_episodes/
+│   │   │   ├── 03_scripts/
+│   │   │   ├── 04_assets/
+│   │   │   └── summary.json
+│   │   └── kin_{query}_{YYYYMMDD}/    # Pipeline B (네이버 지식인)
+│   │       ├── 01_collection/          # 수집된 질문/답변
+│   │       ├── 02_scripts/             # 생성된 대본
+│   │       ├── 03_assets/              # 오디오/이미지
+│   │       └── summary.json
+│   └── output/                         # 최종 렌더링된 MP4
+│       ├── {pptx_name}_{YYYYMMDD}/
+│       │   ├── ep1_final.mp4
+│       │   └── ep2_final.mp4
+│       └── kin_{query}_{YYYYMMDD}/
+│           └── final.mp4
 ├── src/
 │   ├── __init__.py
 │   ├── config.py                       # ✅ 중앙 설정 관리
-│   ├── slides_parser.py                # ✅ Phase 1
-│   ├── episode_analyzer.py             # ✅ Phase 1.5
-│   ├── shorts_scripter.py              # ✅ Phase 2
-│   ├── asset_creator.py                # ✅ Phase 3
-│   └── renderer.py                     # 🔲 Phase 4 (TODO)
+│   ├── slides_parser.py                # ✅ Phase 1 (PPT)
+│   ├── episode_analyzer.py             # ✅ Phase 1.5 (PPT)
+│   ├── shorts_scripter.py              # ✅ Phase 2 (PPT)
+│   ├── kin_collector.py                # ✅ Phase 1-B (지식인)
+│   ├── kin_processor.py                # ✅ Phase 2-B (지식인)
+│   ├── asset_creator.py                # ✅ Phase 3 (공통)
+│   └── renderer.py                     # ✅ Phase 4 (공통)
 ├── tests/
 │   ├── __init__.py
-│   ├── test_slides_parser.py           # ✅ 유닛 테스트
-│   ├── test_episode_analyzer.py        # ✅ 유닛 테스트
-│   ├── test_integration.py             # ✅ 통합 테스트
+│   ├── test_slides_parser.py
+│   ├── test_episode_analyzer.py
+│   ├── test_integration.py
 │   └── README.md
-├── main.py                             # ✅ 전체 파이프라인
+├── main.py                             # ✅ Pipeline A (PPT)
+├── main_kin.py                         # ✅ Pipeline B (지식인)
 ├── requirements.txt                    # ✅ 의존성
 ├── .env                                # ✅ API Keys + 설정값
 ├── .gitignore
 ├── blueprint.md                        # 📌 This File
 └── CONFIG.md                           # ✅ 설정 가이드
-
 ```
 
 ## 🔧 Module Responsibilities
+
+---
+
+## 📦 Pipeline A: PPT 기반 파이프라인
 
 ### ✅ Phase 1: `slides_parser.py`
 
@@ -292,6 +329,161 @@ assets/output/{pptx_name}_{date}/
 - 자동 비율 조정 및 중앙 크롭
 - 씬별 독립 처리로 에러 격리
 - 상세한 진행 상황 로깅
+
+---
+
+## 📦 Pipeline B: 네이버 지식인 파이프라인
+
+### ✅ Phase 1-B: `kin_collector.py`
+
+**역할:** 네이버 지식인 검색 API + 웹 크롤링으로 질문/답변 데이터 수집
+
+**핵심 클래스/함수:**
+- `KinCollector` - 수집기 클래스
+  - `search_kin(query, display, start)` - 네이버 검색 API 호출
+  - `fetch_kin_content(url)` - 웹 페이지에서 본문/답변 크롤링
+  - `collect(query, max_items)` - 전체 수집 프로세스
+- `collect_kin_data(query, max_results, output_path)` - 편의 함수
+
+**API 사용:**
+- **Naver Search API** (`/v1/search/kin.json`)
+  - Client ID/Secret 필요 (.env에서 로드)
+  - 한 번에 최대 100개, 전체 최대 1000개
+  - 정렬: `sim`(정확도), `date`(날짜), `point`(평점)
+- **웹 크롤링** (`requests` + `BeautifulSoup`)
+  - 질문 본문: `.c-heading__content`
+  - 채택 답변: `._endContents` or `.answer-content__list-item`
+
+**출력 형식:**
+```json
+[
+  {
+    "title": "무릎 통증, 어떻게 치료하나요?",
+    "question": "무릎이 아파서 병원을 가려고 하는데...",
+    "answer": "무릎 통증의 원인은 여러 가지가 있습니다...",
+    "link": "https://kin.naver.com/qna/detail.naver?d1id=..."
+  }
+]
+```
+
+**특징:**
+- API 호출 제한 대응 (딜레이 0.5초)
+- 중복 제거 (URL 기준)
+- 유효성 검증 (질문+답변 모두 있는 것만)
+- 서버 부하 방지 (User-Agent 헤더 포함)
+
+**설정 (.env):**
+```bash
+NAVER_CLIENT_ID=your_client_id
+NAVER_CLIENT_SECRET=your_client_secret
+KIN_MAX_RESULTS=1000
+KIN_REQUEST_DELAY=0.5
+KIN_SORT_MODE=sim
+```
+
+---
+
+### ✅ Phase 2-B: `kin_processor.py`
+
+**역할:** 수집된 네이버 지식인 데이터를 60초 숏폼 대본으로 변환 (Gemini 2.5 Pro 기반)
+
+**핵심 함수:**
+- `generate_kin_script(kin_items, episode_title, ...)` - 대본 생성
+- `process_kin_to_script(kin_data_path, episode_title, ...)` - 파일 기반 처리
+
+**시스템 프롬프트 (핵심):**
+- **페르소나:** "의료 전문 숏폼 콘텐츠 PD"
+- **구조:** 
+  - Hook (첫 3초): 시청자 호기심 유발
+  - Core (중간 50초): 지식인 답변 기반 3-5가지 핵심 정보
+  - CTA (마지막 7초): 행동 유도
+- **입력:** 상위 10개 질문/답변 (요약본)
+- **출력:** 5개 씬, 총 60초 분량
+
+**PPT 파이프라인과의 차이점:**
+| 항목 | PPT 파이프라인 | 지식인 파이프라인 |
+|------|---------------|-----------------|
+| 소스 | PPT 슬라이드 + 발표자 노트 | 네이버 지식인 질문/답변 |
+| 에피소드 분할 | ✅ (episode_analyzer) | ❌ (단일 에피소드) |
+| 참조 이미지 | PPT에서 추출된 이미지 | 없음 (AI 생성만) |
+| 대본 스타일 | 학술적 → 대중적 | 실제 질문 기반, 현장감 |
+
+**출력 형식:**
+```json
+{
+  "episode_title": "무릎 통증, 이것만은 피하세요!",
+  "total_duration": 60,
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration": "무릎이 아플 때 절대 하면 안 되는 것?",
+      "visual_prompt": "무릎을 잡고 아파하는 중년 여성, 의료 일러스트",
+      "duration": 8
+    },
+    ...
+  ]
+}
+```
+
+**API 사용:**
+- Model: `gemini-2.5-pro`
+- Temperature: 0.3
+- Max Tokens: 8192
+- Safety: `BLOCK_MEDIUM_AND_ABOVE` (의료 정보)
+
+**특징:**
+- 실제 환자 질문 기반 → 현장감 UP
+- Hallucination 방지 (지식인 답변 내용만 사용)
+- 의학적 정확성 검증
+- JSON 응답 파싱 (코드 블록 제거)
+
+---
+
+## 🔄 Main Pipelines
+
+### `main.py` - PPT 기반 파이프라인
+
+**실행 흐름:**
+```python
+1. PPTX 파일 입력
+   ↓
+2. 프로젝트 폴더 생성 ({pptx_name}_{date})
+   ↓
+3. Phase 1: PPT 파싱 → slides_data.json
+   ↓
+4. Phase 1.5: 에피소드 분할 → episodes_plan.json
+   ↓
+5. For Each Episode:
+   ├─ Phase 2: 대본 생성 → ep{N}/script.json
+   ├─ Phase 3: 자산 생성 → ep{N}/audio/, images/, assets.json
+   └─ Phase 4: 영상 렌더링 → ep{N}_final.mp4
+   ↓
+6. 전체 결과 요약 → summary.json
+```
+
+### `main_kin.py` - 네이버 지식인 파이프라인
+
+**실행 흐름:**
+```python
+1. 검색어 입력 (예: "무릎 통증")
+   ↓
+2. 프로젝트 폴더 생성 (kin_{query}_{date})
+   ↓
+3. Phase 1-B: 네이버 지식인 수집 → kin_raw.json
+   ↓
+4. Phase 2-B: 대본 생성 → script.json
+   ↓
+5. Phase 3: 자산 생성 → audio/, images/, assets.json
+   ↓
+6. Phase 4: 영상 렌더링 → final.mp4
+   ↓
+7. 결과 요약 → summary.json
+```
+
+**주요 차이점:**
+- 에피소드 분할 없음 (단일 에피소드)
+- PPT 이미지 없음 (AI 이미지 생성만)
+- 대화형 입력 (검색어, 제목)
 
 ---
 
