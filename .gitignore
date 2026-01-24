@@ -68,10 +68,16 @@ assets/temp/**/*.json
 test_*.py
 temp_*.py
 scratch_*.py
+check_progress.py
+render_latest.py
+render_top5.py
+batch_generate_scripts.py
 
 # 로그 파일
 *.log
+*.txt
 logs/
+render_log.txt
 
 # MoviePy 임시 파일
 *TEMP_MPY*
@@ -90,6 +96,10 @@ htmlcov/
 # 시스템 파일
 Thumbs.db
 desktop.ini
+*.lnk
 
 # 프로젝트 입력 파일은 선택적 (필요시 주석 해제)
 # assets/input/*.pptx
+
+# README 및 문서 (필요시 포함)
+# MULTI_VOICE_TTS_README.md
