@@ -66,9 +66,9 @@ class Config:
     GEMINI_MAX_OUTPUT_TOKENS: int = int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "8192"))
     
     # ========================================
-    # TTS 설정
+    # TTS 설정 (닥터 지니 시리즈)
     # ========================================
-    TTS_VOICE: str = os.getenv("TTS_VOICE", "nova")
+    TTS_VOICE: str = os.getenv("TTS_VOICE", "shimmer")  # 기본값 (고민녀 A)
     TTS_SPEED: float = float(os.getenv("TTS_SPEED", "1.0"))
     
     # ========================================
@@ -76,6 +76,18 @@ class Config:
     # ========================================
     IMAGE_ASPECT_RATIO: str = os.getenv("IMAGE_ASPECT_RATIO", "9:16")
     USE_AI_IMAGE: bool = os.getenv("USE_AI_IMAGE", "true").lower() == "true"
+    
+    # ========================================
+    # 자막 설정 (Subtitle)
+    # ========================================
+    SUBTITLE_ENABLED: bool = os.getenv("SUBTITLE_ENABLED", "true").lower() == "true"
+    SUBTITLE_FONT_SIZE: int = int(os.getenv("SUBTITLE_FONT_SIZE", "70"))
+    SUBTITLE_COLOR: str = os.getenv("SUBTITLE_COLOR", "white")
+    SUBTITLE_STROKE_COLOR: str = os.getenv("SUBTITLE_STROKE_COLOR", "black")
+    SUBTITLE_STROKE_WIDTH: int = int(os.getenv("SUBTITLE_STROKE_WIDTH", "3"))
+    SUBTITLE_POSITION_Y_OFFSET: float = float(os.getenv("SUBTITLE_POSITION_Y_OFFSET", "0.20"))  # 하단에서 20% 위치 (더 안전한 여백)
+    SUBTITLE_MAX_CHARS_PER_LINE: int = int(os.getenv("SUBTITLE_MAX_CHARS_PER_LINE", "20"))
+    FONT_PATH: str = os.getenv("FONT_PATH", "")  # 빈 문자열이면 자동 감지
     
     # ========================================
     # 디렉토리 설정
@@ -149,6 +161,13 @@ class Config:
         print(f"\nTTS 설정:")
         print(f"  - Voice: {cls.TTS_VOICE}")
         print(f"  - Speed: {cls.TTS_SPEED}")
+        print(f"\n자막 설정:")
+        print(f"  - 활성화: {'✅' if cls.SUBTITLE_ENABLED else '❌'}")
+        print(f"  - 폰트 크기: {cls.SUBTITLE_FONT_SIZE}px")
+        print(f"  - 색상: {cls.SUBTITLE_COLOR}")
+        print(f"  - 테두리: {cls.SUBTITLE_STROKE_COLOR} ({cls.SUBTITLE_STROKE_WIDTH}px)")
+        print(f"  - 한 줄 최대 글자 수: {cls.SUBTITLE_MAX_CHARS_PER_LINE}자")
+        print(f"  - 폰트 경로: {cls.FONT_PATH if cls.FONT_PATH else '자동 감지'}")
         print(f"\nAPI 키:")
         print(f"  - Gemini: {'✅ 설정됨' if cls.GEMINI_API_KEY else '❌ 없음'}")
         print(f"  - OpenAI: {'✅ 설정됨' if cls.OPENAI_API_KEY else '❌ 없음'}")
