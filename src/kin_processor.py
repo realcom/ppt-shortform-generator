@@ -2,15 +2,19 @@
 kin_processor.py - 네이버 지식인 데이터 대본화 모듈 (Phase 2-B)
 
 수집된 네이버 지식인 데이터(kin_collector.py 결과물)를
-Gemini 2.5 Pro를 사용하여 "고민남/녀(A)와 닥터 지니(B)의 2인극 토크쇼" 형식의
-60초 숏폼 대본으로 변환합니다.
+Gemini 2.5 Pro를 사용하여 **"닥터 지니" 시리즈** 30초 초압축 상황극 대본으로 변환합니다.
+
+핵심 전략:
+- **1 영상 1 메시지**: 가장 임팩트 있는 1~2개 사례만 집중 조명
+- **시그니처 오프닝**: 모든 에피소드는 "박사님! 박사님!" 패턴으로 시작
+- **브랜딩**: 사고뭉치 단골 환자(A) + 츤데레 전문가 닥터 지니(B)
 
 Usage:
     from src.kin_processor import process_kin_to_script
     
     script = process_kin_to_script(
         kin_data=[{"title": "...", "question": "...", "answer": "..."}],
-        episode_title="무릎 통증의 모든 것"
+        episode_title="사마귀 치료의 진실"
     )
 """
 
@@ -38,7 +42,12 @@ if sys.platform == 'win32' and hasattr(sys.stdout, 'buffer'):
 
 
 class KinProcessor:
-    """네이버 지식인 데이터를 2인극 토크쇼 대본으로 변환"""
+    """
+    네이버 지식인 데이터를 "닥터 지니" 시리즈 30초 초압축 상황극 대본으로 변환
+    
+    시그니처 오프닝: "박사님! 박사님!" + "또 무슨 일이에요?"
+    브랜딩 캐릭터: 사고뭉치 단골 환자(A) + 츤데레 전문가 닥터 지니(B)
+    """
     
     def __init__(self, api_key: Optional[str] = None):
         """
@@ -66,19 +75,19 @@ class KinProcessor:
     def select_best_questions(
         self,
         kin_items: List[Dict],
-        max_count: int = 5
+        max_count: int = 2
     ) -> List[Dict]:
         """
-        가장 영양가 있는 질문을 선정합니다.
+        가장 임팩트 있는 질문 1~2개만 선정합니다. (30초 포맷 전략)
         
         Args:
             kin_items: 네이버 지식인 데이터 리스트
-            max_count: 선정할 최대 개수
+            max_count: 선정할 최대 개수 (기본값: 2개)
             
         Returns:
-            선정된 질문 리스트 (답변 길이 순으로 정렬)
+            선정된 질문 리스트
         """
-        print(f"\n📊 질문 선정 중... (총 {len(kin_items)}개 중 상위 {max_count}개)")
+        print(f"\n📊 질문 선정 중... (총 {len(kin_items)}개 중 임팩트 있는 {max_count}개)")
         
         # 답변 길이로 정렬 (전문적인 답변일수록 길 가능성 높음)
         sorted_items = sorted(
@@ -106,7 +115,9 @@ class KinProcessor:
         model_name: str = None
     ) -> List[Dict]:
         """
-        네이버 지식인 데이터를 기반으로 2인극 토크쇼 대본 생성
+        네이버 지식인 데이터를 기반으로 "닥터 지니" 시리즈 30초 초압축 상황극 대본 생성
+        
+        모든 대본은 시그니처 오프닝 "박사님! 박사님!" 패턴으로 시작합니다.
         
         Args:
             kin_items: 네이버 지식인 데이터 리스트
@@ -118,10 +129,10 @@ class KinProcessor:
             [
                 {
                     "scene_seq": 1,
-                    "narration": "A: ...\nB: ...",
+                    "narration": "A: 박사님! 박사님!\nB: 또 무슨 일이에요?",
                     "visual_prompt": "...",
-                    "duration": 5,
-                    "ref_source": "..."
+                    "duration": 3,
+                    "ref_source": "시그니처 오프닝"
                 },
                 ...
             ]
@@ -129,16 +140,16 @@ class KinProcessor:
         if model_name is None:
             model_name = config.config.MODEL_TEXT
         
-        # 1. 가장 좋은 질문 3~5개 선정
-        selected_items = self.select_best_questions(kin_items, max_count=5)
+        # 1. 가장 임팩트 있는 질문 1~2개만 선정 (30초 전략)
+        selected_items = self.select_best_questions(kin_items, max_count=2)
         
-        # 2. 데이터 전처리 (너무 길면 잘라내기)
+        # 2. 데이터 전처리 (30초 포맷용으로 더 짧게)
         processed_data = []
         for item in selected_items:
             processed_data.append({
-                "title": item['title'][:100],
-                "question": item['question'][:600],  # 질문은 600자까지
-                "answer": item['answer'][:1000]      # 답변은 1000자까지
+                "title": item['title'][:80],
+                "question": item['question'][:400],  # 질문은 400자까지
+                "answer": item['answer'][:600]       # 답변은 600자까지
             })
         
         # 3. 프롬프트 생성
@@ -146,12 +157,13 @@ class KinProcessor:
         
         # 4. Gemini API 호출
         print("\n" + "=" * 70)
-        print("🤖 Gemini API 호출 준비 (2인극 토크쇼 대본 생성)")
+        print("🤖 Gemini API 호출 준비 (닥터 지니 시리즈 대본 생성)")
         print("=" * 70)
         print(f"📡 모델: {model_name}")
-        print(f"📊 입력 데이터: {len(processed_data)}개 질문/답변")
-        print(f"🎯 목표: 60초 / 6~8개 씬")
-        print(f"🎭 캐릭터: 고민남/녀(A) + 닥터 지니(B)")
+        print(f"📊 입력 데이터: {len(processed_data)}개 질문/답변 (1 영상 1 메시지)")
+        print(f"🎯 목표: 30초 / 4~6개 씬")
+        print(f"🎭 브랜딩: \"박사님! 박사님!\" 시그니처 오프닝")
+        print(f"👥 캐릭터: 사고뭉치 환자(A) + 츤데레 닥터 지니(B)")
         print(f"⚙️  설정: temperature={config.config.GEMINI_TEMPERATURE}")
         print("=" * 70)
         print("📤 API 요청 전송 중... (30초~1분 소요)\n")
@@ -198,123 +210,86 @@ class KinProcessor:
         episode_title: str,
         target_audience: str
     ) -> str:
-        """프롬프트 생성"""
+        """30초 초압축 포맷 + 시그니처 오프닝 프롬프트 생성"""
         
         data_json = json.dumps(kin_data, ensure_ascii=False, indent=2)
         
         prompt = f"""# 역할 (Role)
-당신은 **100만 유튜버 의학 채널의 메인 작가**입니다.
-네이버 지식인의 실제 질문/답변을 재구성하여, **"고민남/녀(A)와 닥터 지니(B)의 2인극 토크쇼"** 형식의 60초 숏폼 대본을 작성하세요.
+당신은 **평균 조회수 500만 회를 기록하는 "닥터 지니" 시리즈의 전속 작가**입니다.
+제공된 네이버 지식인 사연을 **30초 분량의 초압축 대본**으로 재구성하세요.
+
+핵심 전략: **"1 영상 1 메시지"** - 오직 하나의 강렬한 메시지만 전달합니다.
 
 # 입력 데이터 (Input)
 ## 에피소드 정보
 - 제목: {episode_title}
 - 타겟: {target_audience}
 
-## 네이버 지식인 사연 (선별된 {len(kin_data)}개)
+## 네이버 지식인 사연 (엄선된 {len(kin_data)}개)
 {data_json}
 
-# 캐릭터 설정 (Characters)
+# 캐릭터 설정 (Characters) - "닥터 지니" 시리즈
 
-## A (고민남/녀 - 환자 페르소나)
-- 역할: 지식인 질문자의 대변인
-- 특징:
-  * 호들갑스럽고 급하다 ("아파 죽겠어요 ㅠㅠ", "어떡해요?")
-  * 잘못된 민간요법을 믿고 실행하려 한다 (티눈 밴드, 발톱깎이 등)
-  * 의학 지식이 부족하여 잘못된 자가진단을 한다
-  * 친근하고 공감 가는 캐릭터 (시청자 = A)
-- 말투: 구어체, 감탄사 多, 질문 多
+## A (20대 고민녀 - 사고뭉치 단골 환자)
+- 인물: 20대 중반 여성, 갈색 번 헤어, 캐주얼한 복장. 감정 표현이 풍부함.
+- TTS 설정: **Nova 보이스.** 톤이 높고 다급함. 호들갑스러운 연기 톤.
+- 말투: "박사님!! 이거 진짜 어떡해요?!", "완전 헐... 대박 아파요ㅠㅠ"
 
-## B (닥터 지니 - 의사 페르소나)
-- 역할: 전문의 해설자
-- 특징:
-  * 차분하고 전문적이다
-  * A의 실수를 지적하고 바로잡는다 (팩트 폭력)
-  * 복잡한 의학 지식을 쉽게 설명한다
-  * 명확한 솔루션을 제시한다
-- 말투: 정중하지만 단호함, 전문 용어 + 쉬운 설명
+## B (닥터 지니 - 톤업된 젊은 남성 의사)
+- 인물: 30대 초반 남성 의사, 은테 안경, 흰 가운. 전문적이고 스마트함.
+- TTS 설정: **Alloy 보이스 (속도 1.1x).** 맑고 지적인 톤. 빠릿빠릿한 전문가 느낌.
+- 말투: "안 됩니다!", "그거 위험해요!", "결론은 병원 가세요!"
 
-# 대본 구조 (Structure)
+# 📢 TTS 연기 및 호흡 가이드 (필수 준수)
+OpenAI TTS가 실감 나게 연기할 수 있도록 다음 규칙을 `narration`에 반드시 적용하세요.
 
-## 📌 Scene 1: Hook (0-5초)
-- A가 잘못된 행동을 하려는 순간
-- B가 "멈춰!" 하고 등장하여 제지
-- 시청자의 호기심을 자극
-- 예시:
-  * A: "으악! 발바닥 사마귀, 그냥 손톱깎이로 확 뜯어버릴까?"
-  * B: "잠깐! 그 손 당장 멈춰요! 절대로!"
+1. **호흡 조절 (Punctuation as Pauses):**
+   - 짧은 쉼(0.2초): 쉼표(`,`) 사용.
+   - 긴 호흡 및 망설임(0.5초 이상): 말줄임표(`...`) 사용.
+   - 예: "실은... 제가요, 이거를... 확! 뜯었거든요?"
 
-## 📌 Scene 2-6: Body (5-50초)
-- 지식인 질문 내용을 A의 하소연으로 재구성
-- 지식인 답변 내용을 B의 설명으로 재구성
-- 티키타카 대화로 자연스럽게 전개
-- 각 씬은 8-12초 내외
-- 핵심 의학 정보를 3-5가지로 압축
-- 구성 예시:
-  * Scene 2: A가 증상 호소 → B가 진단명 제시
-  * Scene 3: A가 잘못된 치료법 언급 → B가 위험성 경고
-  * Scene 4: A가 원인 질문 → B가 의학적 원인 설명
-  * Scene 5: A가 치료 방법 질문 → B가 올바른 치료법 제시
-  * Scene 6: A가 예방법 질문 → B가 생활 습관 조언
+2. **감정 및 톤 조절 (Tone Markers):**
+   - 톤 높이기 및 강조: 느낌표(`!`)와 물음표(`?`)를 중복 사용 (`!!`, `?!`).
+   - 음절 강하게 맺기: 강조할 단어 바로 뒤에 `!` 배치.
+   - 예: "박사님!! 절대!! 안 된다고요?!"
 
-## 📌 Scene 7-8: Outro (50-60초)
-- B의 핵심 요약 (오늘의 결론)
-- 행동 유도 (병원 방문 권유 등)
-- 구독/좋아요 유도 (부드럽게)
-- 예시:
-  * B: "오늘의 결론! 사마귀는 티눈이 아니에요. 바이러스 감염이니까 반드시 병원에서 치료받으세요!"
-  * A: "알겠습니다! 다들 구독 누르고 건강하세요~"
+3. **추임새 및 구어체 (Natural Phrasing):**
+   - 문장 시작에 "어...", "헉!", "아니," 같은 짧은 추임새를 넣어 생동감을 부여할 것.
+   - "~입니다" 대신 "~거든요", "~네요", "~잖아요" 등 종결 어미 사용.
 
-# 주의사항 (Important)
+# 대본 구조 (Structure) - 총 30초 엄수
 
-1. **narration 필드에 A:와 B:를 명확히 구분**
-   - 각 대사 앞에 "A:" 또는 "B:" 표기
-   - 나중에 TTS가 다른 목소리로 변환할 수 있도록
-   - 예: "A: 아파요!\nB: 괜찮아요, 치료 가능해요."
+## 📌 0~3초: Branding Hook (시그니처 오프닝)
+- A: "박사님!! 박사님!!" (매우 다급하게 부름)
+- B: "또 무슨 일이에요?" 또는 "무슨 사고를 치신 거죠?!" (약간 지친 듯한 전문가 톤)
 
-2. **visual_prompt는 구체적이고 촬영 가능하게**
-   - 추상적 X → 구체적 장면 묘사 O
-   - 예: "의학 정보" (X) → "의사가 X-ray 사진을 가리키며 설명하는 모습" (O)
+## 📌 3~10초: Problem (문제 제기)
+- A의 사고 고백. 말줄임표(`...`)를 써서 죄책감 섞인 연기 유도.
 
-3. **의학적 정확성 유지**
-   - 지식인 답변 내용을 바탕으로 작성
-   - 추측이나 과장 금지
-   - 전문 용어는 쉬운 설명 병기
+## 📌 10~25초: Solution (속사포 팩트 체크)
+- B의 단호한 설명. 쉼표(`,`)를 사용하여 정보를 또박또박 전달.
+- A와 B의 빠른 티키타카 (총 30초를 넘지 않게 대사를 압축).
 
-4. **자연스러운 대화체**
-   - 딱딱한 설명문 X
-   - 친구/가족과 대화하듯 자연스럽게
-   - 감정 표현 (놀람, 걱정, 안도 등) 활용
+## 📌 25~30초: Outro (결론 + 구독 유도)
+- B: "결론은!! [메시지]!!"
+- A: "구독하고 건강 챙기세요!!"
 
-5. **총 시간 60초 준수**
-   - 각 씬의 duration 합계가 약 60초가 되도록
-   - 6-8개 씬으로 구성
+# 핵심 원칙 (Critical Rules)
+1. **시그니처 오프닝 필수:** "박사님! 박사님!" 패턴 절대 생략 불가.
+2. **대사 압축:** 30초는 매우 짧음. 설명이 길어지면 설명 대신 비유를 써서 문장을 깎아낼 것.
+3. **이미지 텍스트 금지:** `visual_prompt`에 캐릭터 이름이나 자막 내용을 절대 포함하지 말 것.
 
 # 출력 형식 (Output Format)
-
-반드시 다음 JSON 형식으로만 응답하세요:
-
 ```json
 [
   {{
     "scene_seq": 1,
-    "narration": "A: (대사)\nB: (대사)",
-    "visual_prompt": "(구체적인 장면 묘사)",
-    "duration": 5,
-    "ref_source": "(참고한 질문 제목 또는 '종합')"
+    "narration": "A: 박사님!! 박사님!!\\nB: 아휴... 또 무슨 사고를 치신 거예요?!",
+    "visual_prompt": "병원 문을 쾅 열고 들어오는 고민녀 A와 깜짝 놀라 안경을 고쳐 쓰는 닥터 지니 B",
+    "duration": 3,
+    "ref_source": "시그니처 오프닝"
   }},
-  {{
-    "scene_seq": 2,
-    "narration": "A: (대사)\nB: (대사)",
-    "visual_prompt": "(구체적인 장면 묘사)",
-    "duration": 10,
-    "ref_source": "(참고한 질문 제목 또는 '종합')"
-  }},
-  ...
 ]
-```
-
-주의: JSON 배열만 출력하고, 앞뒤 설명이나 마크다운 코드블록(```)은 제거하세요.
 """
         
         return prompt
@@ -416,10 +391,12 @@ class KinProcessor:
         print(f"📊 총 씬 개수: {len(normalized)}개")
         print(f"⏱️  총 시간: {total_duration}초")
         
-        if total_duration > 70:
-            print(f"⚠️  총 시간이 70초를 초과합니다. 조정이 필요할 수 있습니다.")
-        elif total_duration < 50:
-            print(f"⚠️  총 시간이 50초 미만입니다. 씬을 추가할 수 있습니다.")
+        if total_duration > 35:
+            print(f"⚠️  총 시간이 35초를 초과합니다. 30초 포맷에 맞게 조정이 필요합니다.")
+        elif total_duration < 25:
+            print(f"⚠️  총 시간이 25초 미만입니다. 내용을 보강할 수 있습니다.")
+        else:
+            print(f"✅ 총 시간이 30초(±5초) 범위 내에 있습니다.")
         
         return normalized
 
@@ -431,7 +408,12 @@ def process_kin_to_script(
     output_path: Optional[Path] = None
 ) -> List[Dict]:
     """
-    네이버 지식인 데이터를 2인극 토크쇼 대본으로 변환
+    네이버 지식인 데이터를 "닥터 지니" 시리즈 30초 초압축 상황극 대본으로 변환
+    
+    핵심 전략:
+    - "1 영상 1 메시지": 가장 임팩트 있는 1~2개 사례만 집중 조명
+    - 시그니처 오프닝: 모든 에피소드는 "박사님! 박사님!" 패턴으로 시작
+    - 브랜딩: 사고뭉치 단골 환자(A) + 츤데레 전문가 닥터 지니(B)
     
     Args:
         kin_data: 네이버 지식인 데이터 리스트
@@ -440,14 +422,15 @@ def process_kin_to_script(
         output_path: 저장 경로 (선택사항)
     
     Returns:
-        대본 리스트
+        대본 리스트 (총 duration ≈ 30초, Scene 1은 항상 시그니처 오프닝)
     
     Example:
         >>> from src.kin_collector import collect_kin_data
         >>> from src.kin_processor import process_kin_to_script
         >>> 
-        >>> kin_data = collect_kin_data("무릎 통증", max_results=10)
-        >>> script = process_kin_to_script(kin_data, "무릎 통증 완전정복")
+        >>> kin_data = collect_kin_data("사마귀 치료", max_results=10)
+        >>> script = process_kin_to_script(kin_data, "사마귀 치료의 진실")
+        >>> # Scene 1: "박사님! 박사님!" + "또 무슨 일이에요?"
     """
     processor = KinProcessor()
     script = processor.generate_script(
