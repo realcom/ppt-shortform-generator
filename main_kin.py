@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 
 from src.config import config
 from src.kin_collector import collect_kin_data
-from src.kin_processor import generate_kin_script
+from src.kin_processor import process_kin_to_script
 from src.asset_creator import generate_assets
 from src.renderer import render_episode
 
@@ -180,8 +180,8 @@ def main():
             regenerate = input("다시 생성하시겠습니까? (y/N): ").strip().lower()
             
             if regenerate == 'y':
-                script_data = generate_kin_script(
-                    kin_items=kin_data[:10],  # 상위 10개만 사용
+                script_data = process_kin_to_script(
+                    kin_data=kin_data[:10],  # 상위 10개만 사용
                     episode_title=episode_title
                 )
                 with open(script_path, "w", encoding="utf-8") as f:
@@ -192,8 +192,8 @@ def main():
                     script_data = json.load(f)
                 print(f"✅ 기존 대본 로드 완료\n")
         else:
-            script_data = generate_kin_script(
-                kin_items=kin_data[:10],
+            script_data = process_kin_to_script(
+                kin_data=kin_data[:10],
                 episode_title=episode_title
             )
             with open(script_path, "w", encoding="utf-8") as f:
@@ -208,11 +208,11 @@ def main():
         assets_dir = folders["assets"]
         assets_dir.mkdir(parents=True, exist_ok=True)
         
-        # asset_creator는 PPT 데이터를 기대하므로, 빈 리스트 전달
+        # asset_creator는 리스트 형태의 script_data를 받습니다
         # (지식인 데이터는 PPT 이미지가 없으므로 AI 이미지 생성만 사용)
         try:
             enriched_script = generate_assets(
-                script_data["scenes"],  # scenes 리스트만 전달
+                script_data,  # script_data는 이미 씬 리스트
                 [],  # 빈 슬라이드 데이터 (PPT 없음)
                 output_dir=assets_dir,
                 use_ai_image=True  # 항상 AI 이미지 생성
@@ -252,7 +252,8 @@ def main():
                 output_video_path,
                 episode_name=episode_title,
                 enable_ken_burns=True,
-                enable_transitions=True
+                enable_subtitles=True,  # 자막 활성화
+                sequential_subtitles=True  # 순차 자막 활성화
             )
             
             print(f"💾 최종 영상 저장 완료: {video_path}\n")
