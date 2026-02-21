@@ -47,7 +47,8 @@ class KinCollector:
         client_secret: Optional[str] = None,
         max_results: int = config.config.KIN_MAX_RESULTS,
         request_delay: float = config.config.KIN_REQUEST_DELAY,
-        sort_mode: str = config.config.KIN_SORT_MODE
+        sort_mode: str = config.config.KIN_SORT_MODE,
+        require_api_key: bool = True
     ):
         """
         Args:
@@ -56,6 +57,7 @@ class KinCollector:
             max_results: 수집할 최대 질문 개수
             request_delay: API 요청 간 딜레이(초)
             sort_mode: 정렬 방식 (sim: 정확도, date: 날짜, point: 평점)
+            require_api_key: API 키 필수 여부 (URL 직접 크롤링 시 False)
         """
         self.client_id = client_id or config.config.NAVER_CLIENT_ID
         self.client_secret = client_secret or config.config.NAVER_CLIENT_SECRET
@@ -68,7 +70,8 @@ class KinCollector:
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
         }
         
-        if not self.client_id or not self.client_secret:
+        # API 키 검증 (필요한 경우만)
+        if require_api_key and (not self.client_id or not self.client_secret):
             raise ValueError(
                 "네이버 API 키가 설정되지 않았습니다. "
                 ".env 파일에 NAVER_CLIENT_ID와 NAVER_CLIENT_SECRET을 추가하세요."
@@ -148,25 +151,125 @@ class KinCollector:
             print(f"❌ API 요청 실패: {e}")
             raise
     
+    def fetch_single_question(self, url: str) -> Optional[Dict]:
+        """
+        단일 지식인 질문 URL에서 질문 본문과 답변을 크롤링합니다.
+        
+        Args:
+            url: 지식인 질문 URL (PC 또는 모바일)
+        
+        Returns:
+            Dict: {"title": "...", "question": "...", "answer": "...", "link": "..."}
+            None: 크롤링 실패 시
+        """
+        try:
+            # PC URL을 모바일 URL로 변환
+            mobile_url = self.convert_to_mobile_url(url)
+            
+            print(f"📡 URL 크롤링 중: {mobile_url}")
+            
+            # URL 접속
+            response = requests.get(mobile_url, headers=self.headers, timeout=10)
+            response.raise_for_status()
+            
+            soup = BeautifulSoup(response.text, 'html.parser')
+            
+            # __NEXT_DATA__ 스크립트 태그 찾기
+            next_data_script = soup.find('script', id='__NEXT_DATA__', type='application/json')
+            
+            if not next_data_script:
+                print(f"  ⚠️  __NEXT_DATA__ 스크립트를 찾을 수 없습니다.")
+                return None
+            
+            # JSON 파싱
+            import json as json_lib
+            next_data = json_lib.loads(next_data_script.string)
+            
+            # 질문 본문 추출
+            queries = next_data['props']['pageProps']['dehydratedState']['queries']
+            detail_query = queries[0]['state']['data']['detail']
+            
+            # 제목 추출 (여러 경로 시도)
+            title = ""
+            question_obj = detail_query.get('question', {})
+            
+            # subject 필드 확인
+            if 'subject' in question_obj:
+                title = question_obj['subject']
+            # 또는 제목이 다른 경로에 있을 수 있음
+            elif 'title' in question_obj:
+                title = question_obj['title']
+            
+            # title이 여전히 없으면 질문의 첫 줄 사용
+            if not title:
+                question_html = question_obj.get('contents', '')
+                if question_html:
+                    question_soup = BeautifulSoup(question_html, 'html.parser')
+                    question_text = question_soup.get_text(strip=True)
+                    # 첫 줄을 title로 사용 (최대 100자)
+                    title = question_text.split('\n')[0][:100] if question_text else ""
+            
+            # 질문 본문 (HTML 태그 제거)
+            question_html = question_obj.get('contents', '')
+            question_soup = BeautifulSoup(question_html, 'html.parser')
+            question = question_soup.get_text(strip=True)
+            
+            # 답변 추출 (우선순위: expertiseAnswers > bestAnswers > normalAnswers)
+            answer_html = None
+            answer_type = ""
+            
+            if detail_query.get('expertiseAnswers') and len(detail_query['expertiseAnswers']) > 0:
+                answer_html = detail_query['expertiseAnswers'][0]['contents']
+                answer_type = "전문가"
+            elif detail_query.get('bestAnswers') and len(detail_query['bestAnswers']) > 0:
+                answer_html = detail_query['bestAnswers'][0]['contents']
+                answer_type = "채택"
+            elif detail_query.get('normalAnswers') and len(detail_query['normalAnswers']) > 0:
+                answer_html = detail_query['normalAnswers'][0]['contents']
+                answer_type = "일반"
+            
+            if answer_html:
+                answer_soup = BeautifulSoup(answer_html, 'html.parser')
+                answer = answer_soup.get_text(strip=True)
+                
+                result = {
+                    "title": title,
+                    "question": question,
+                    "answer": answer,
+                    "link": url
+                }
+                
+                print(f"  ✅ 추출 완료: 질문({len(question)}자) + 답변({len(answer)}자, {answer_type})")
+                return result
+            else:
+                print(f"  ⚠️  답변이 없습니다.")
+                return None
+                
+        except Exception as e:
+            print(f"  ❌ 크롤링 실패: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+    
     def fetch_kin_content(self, url: str) -> Dict[str, str]:
         """
         네이버 지식인 페이지에서 질문 본문과 채택 답변을 크롤링
         
-        ⚠️ 주의: 네이버 지식인이 JavaScript 동적 렌더링을 사용하여
-        현재는 API description만 반환합니다. (Selenium 필요)
+        ⚠️ Deprecated: fetch_single_question()을 사용하세요.
         
         Args:
             url: 지식인 질문 URL
         
         Returns:
-            {"question": "API description", "answer": ""}
+            {"question": "...", "answer": "..."}
         """
-        # JavaScript 렌더링 문제로 인해 현재는 API description만 사용
-        # 향후 Selenium 또는 Playwright 통합 예정
-        return {
-            "question": "",  # API의 description으로 대체
-            "answer": ""      # 크롤링 불가
-        }
+        result = self.fetch_single_question(url)
+        if result:
+            return {
+                "question": result.get("question", ""),
+                "answer": result.get("answer", "")
+            }
+        return {"question": "", "answer": ""}
     
     def collect(
         self,
@@ -354,8 +457,8 @@ def collect_kin_data(
     네이버 지식인 데이터를 수집하고 JSON 파일로 저장
     
     Args:
-        query: 검색어
-        max_results: 수집할 최대 개수
+        query: 검색어 또는 URL
+        max_results: 수집할 최대 개수 (URL인 경우 무시)
         output_path: 저장 경로 (기본값: assets/temp/kin_raw.json)
     
     Returns:
@@ -364,13 +467,30 @@ def collect_kin_data(
     Example:
         >>> results = collect_kin_data("무릎 통증", max_results=100)
         >>> print(f"수집 완료: {len(results)}개")
+        
+        >>> # URL 직접 처리
+        >>> results = collect_kin_data("https://kin.naver.com/qna/detail.naver?...")
     """
-    collector = KinCollector(max_results=max_results)
-    results = collector.collect(query)
+    # URL인지 검색어인지 확인
+    is_url = query.startswith('http://') or query.startswith('https://')
+    
+    # URL인 경우 API 키 불필요, 검색어인 경우 API 키 필요
+    collector = KinCollector(max_results=max_results, require_api_key=not is_url)
+    
+    if is_url:
+        # 단일 URL 처리
+        result = collector.fetch_single_question(query)
+        results = [result] if result else []
+    else:
+        # 검색어로 수집
+        results = collector.collect(query)
     
     # 저장
     if output_path is None:
         output_path = Path("assets/temp/kin_raw.json")
+    else:
+        # 문자열인 경우 Path 객체로 변환
+        output_path = Path(output_path) if isinstance(output_path, str) else output_path
     
     output_path.parent.mkdir(parents=True, exist_ok=True)
     

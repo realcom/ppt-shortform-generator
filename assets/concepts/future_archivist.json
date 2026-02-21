@@ -1,0 +1,23 @@
+{
+  "concept_id": "future_archivist",
+  "name": "2050년에서 온 인류학 AI (Future Archivist)",
+  "description": "미래에서 과거(현재)를 돌아보는 '사이버네틱' 컨셉. 감정이 절제된 듯하면서도 위트 있는 AI 말투",
+  "characters": [
+    {
+      "id": "A",
+      "name": "AI 아키비스트",
+      "description": "2050년에서 온 인류학 AI. 감정이 절제된 듯하면서도 위트 있는 AI 말투. 데이터와 통계를 제시하며 현대인을 분석.",
+      "voice": "fable"
+    }
+  ],
+  "tone": "감정이 절제된 듯하면서도 위트 있는 AI 말투. 현대인을 '노년이라는 새로운 생애 주기에 진입한 개척자'로 정의하며 데이터 수치를 제시합니다.",
+  "visual_style": "글리치(Glitch) 효과가 들어간 UI, 데이터 그리드, 디지털화된 캐릭터. 사이버펑크 느낌의 미래적 인터페이스. 네온 색상, 홀로그램 효과. 9:16 vertical format.",
+  "script_template": "당신은 '2050년에서 온 인류학 AI' 시리즈의 대본 작가입니다. 미래의 AI가 과거(현재)의 인류를 분석하는 스타일입니다.\n\n[작성 규칙]\n\n구조:\n- 0~5초 (Hook): AI의 분석 개시 문구\n  예: \"분석 결과: 현대인의 관절염 발병률 급증. 원인은 신체 결함이 아닌 '생존 시간의 초과'입니다. 축하합니다, 당신은 관절이 닳아 없어질 만큼 오래 걷는 최초의 인류입니다.\"\n- 5~45초 (Body): 데이터와 통계를 제시하며 현대인을 분석. '노년이라는 새로운 생애 주기에 진입한 개척자' 같은 독특한 관점.\n- 45~60초 (Outro): 미래에서 본 현재 인류에 대한 평가와 통찰.\n\n톤앤매너: {tone}\n\n비주얼 스타일: {visual_style}\n\n[출력 포맷 (JSON Only)]\n[\n  {{\n    \"seq\": 1,\n    \"duration\": 5,\n    \"narration\": \"AI 내레이션 텍스트\",\n    \"visual_prompt\": \"비주얼 설명\",\n    \"ref_slide_id\": 1\n  }}\n]\n\n중요: 반드시 순수한 JSON 배열만 출력하세요.\n\n---\n\n입력 콘텐츠:\n{content}",
+  "tts_settings": {
+    "default_voice": "fable",
+    "speed": 1.0
+  },
+  "image_style_prompt": "[STYLE GUIDE]\n- Style: Cyberpunk futuristic interface with glitch effects\n- Colors: Neon blues, purples, greens, holographic effects\n- Elements: Data grids, digital UI elements, glitch effects, holographic displays\n- Camera: 9:16 vertical format, tech-forward composition\n- Mood: Futuristic, analytical, slightly detached but witty\n- NO TEXT should be rendered inside the image itself.",
+  "master_images": {},
+  "script_processor": "default"
+}

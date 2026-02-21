@@ -100,6 +100,8 @@ desktop.ini
 
 # 프로젝트 입력 파일은 선택적 (필요시 주석 해제)
 # assets/input/*.pptx
+# 대용량 PDF 제외
+assets/input/*.pdf
 
 # README 및 문서 (필요시 포함)
 # MULTI_VOICE_TTS_README.md

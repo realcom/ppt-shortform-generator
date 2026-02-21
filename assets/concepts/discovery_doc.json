@@ -1,0 +1,23 @@
+{
+  "concept_id": "discovery_doc",
+  "name": "인류 생존 다큐 도슨트 (Discovery Style)",
+  "description": "시청자에게 지식을 전수하는 '지적 가이드' 컨셉. 내셔널 지오그래픽 스타일의 웅장한 배경 위에 현대적인 인포그래픽이 겹쳐지는 연출",
+  "characters": [
+    {
+      "id": "A",
+      "name": "도슨트 내레이터",
+      "description": "낮고 신뢰감 있는 목소리, 철학적인 통찰력을 제공하는 내레이션. 내셔널 지오그래픽 다큐멘터리 스타일.",
+      "voice": "echo"
+    }
+  ],
+  "tone": "낮고 신뢰감 있는 목소리, 철학적인 통찰력을 제공하는 내레이션. 고대와 현대의 통증 차이를 '일시불 vs 할부'처럼 강렬한 비유로 설명합니다.",
+  "visual_style": "내셔널 지오그래픽 스타일의 웅장한 배경(피라미드, 원시림) 위에 현대적인 인포그래픽이 겹쳐지는 연출. 자연스러운 색감, 서사적 구도. 9:16 vertical format.",
+  "script_template": "당신은 '인류 생존 다큐' 시리즈의 내레이션 작가입니다. 내셔널 지오그래픽 스타일의 웅장하고 철학적인 다큐멘터리 톤입니다.\n\n[작성 규칙]\n\n구조:\n- 0~5초 (Hook): 강렬한 철학적 질문\n  예: \"우리는 지금 진화의 설계 사양을 넘어 살아가고 있습니다. 당신의 허리 통증은 신체의 실패가 아니라, 조상들이 겪은 기아와 감염으로부터 승리했다는 훈장입니다.\"\n- 5~45초 (Body): 진화적 관점에서 현대인의 통증을 해석. 강렬한 비유 사용 (예: '일시불 vs 할부').\n- 45~60초 (Outro): 현대인에게 주는 교훈과 통찰.\n\n톤앤매너: {tone}\n\n비주얼 스타일: {visual_style}\n\n[출력 포맷 (JSON Only)]\n[\n  {{\n    \"seq\": 1,\n    \"duration\": 5,\n    \"narration\": \"내레이션 텍스트\",\n    \"visual_prompt\": \"비주얼 설명\",\n    \"ref_slide_id\": 1\n  }}\n]\n\n중요: 반드시 순수한 JSON 배열만 출력하세요.\n\n---\n\n입력 콘텐츠:\n{content}",
+  "tts_settings": {
+    "default_voice": "echo",
+    "speed": 0.9
+  },
+  "image_style_prompt": "[STYLE GUIDE]\n- Style: National Geographic documentary style\n- Colors: Natural, earthy tones, warm lighting\n- Elements: Ancient pyramids, primitive forests, modern infographics overlaying historical scenes\n- Camera: 9:16 vertical format, epic and cinematic composition\n- Mood: Grand, philosophical, educational\n- NO TEXT should be rendered inside the image itself.",
+  "master_images": {},
+  "script_processor": "default"
+}

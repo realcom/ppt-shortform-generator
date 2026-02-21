@@ -288,14 +288,14 @@ def process_episode(
         
     except Exception as e:
         print("\n" + "=" * 70)
-        print(f"❌ 에피소드 {episode_seq} 자산 생성 실패")
+        print(f"❌ 에피소드 {episode_seq} 영상 렌더링 실패")
         print("=" * 70)
         print(f"오류: {e}")
         print("=" * 70 + "\n")
         return {
             "episode_seq": episode_seq,
             "status": "failed",
-            "stage": "generator",
+            "stage": "renderer",
             "error": str(e)
         }
 

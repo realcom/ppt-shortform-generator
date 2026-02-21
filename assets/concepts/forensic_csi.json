@@ -1,0 +1,25 @@
+{
+  "concept_id": "forensic_csi",
+  "name": "고병리학 수사대 (Forensic CSI)",
+  "description": "닥터 지니를 '사건 현장 감식반' 컨셉으로 고도화. 차갑고 분석적이지만, 결론에서 반전의 감동을 주는 스타일",
+  "characters": [
+    {
+      "id": "A",
+      "name": "감식반 닥터 지니",
+      "description": "어두운 실험실에서 작업하는 감식반. 푸른색 홀로그램으로 떠 있는 뼈 스캔 화면, 돋보기를 든 전문가. 차갑고 분석적인 톤이지만 결론에서 감동을 전달.",
+      "voice": "onyx"
+    }
+  ],
+  "tone": "차갑고 분석적이지만, 결론에서 반전의 감동을 주는 스타일. 'Death Line' 같은 단어를 수사 용어처럼 사용하며, 5만 년 전의 유해를 '증인'으로 소환합니다.",
+  "visual_style": "어두운 실험실 배경, 푸른색 홀로그램 효과, 뼈 스캔 화면, 돋보기와 과학 장비. 사이버펑크 느낌의 미래적 감식실. 9:16 vertical format.",
+  "script_template": "당신은 '고병리학 수사대' 시리즈의 대본 작가입니다. 뼈와 유해를 '증인'으로 소환하여 과거의 진실을 밝혀내는 스타일입니다.\n\n[작성 규칙]\n\n구조:\n- 0~5초 (Hook): 충격적인 수사 개시 문구\n  예: \"5만 년 전 이 남자는 왼쪽 눈이 멀고 오른팔이 잘렸습니다. 그런데 그는 왜 수년을 더 살았을까요? 뼈가 남긴 증언을 시작합니다.\"\n- 5~45초 (Body): 수사 과정과 발견. 전문 용어를 수사 용어로 치환 (예: '증인', '증거', '사건 현장').\n- 45~60초 (Outro): 반전의 감동. 과거의 진실이 현대인에게 주는 교훈.\n\n톤앤매너: {tone}\n\n비주얼 스타일: {visual_style}\n\n[출력 포맷 (JSON Only)]\n[\n  {{\n    \"seq\": 1,\n    \"duration\": 5,\n    \"narration\": \"내레이션 텍스트\",\n    \"visual_prompt\": \"비주얼 설명\",\n    \"ref_slide_id\": 1\n  }}\n]\n\n중요: 반드시 순수한 JSON 배열만 출력하세요.\n\n---\n\n입력 콘텐츠:\n{content}",
+  "tts_settings": {
+    "default_voice": "onyx",
+    "speed": 0.95
+  },
+  "image_style_prompt": "[STYLE GUIDE]\n- Style: Dark, moody forensic laboratory atmosphere\n- Colors: Deep blues, dark grays, neon blue holographic effects\n- Elements: Bone scans on holographic displays, magnifying glasses, scientific equipment\n- Camera: 9:16 vertical format, dramatic lighting\n- Mood: Mysterious, analytical, scientific investigation\n- NO TEXT should be rendered inside the image itself.",
+  "master_images": {
+    "A": "assets/input/kin/doctor_genie.jpg"
+  },
+  "script_processor": "default"
+}
